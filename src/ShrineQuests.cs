@@ -17,6 +17,11 @@ internal static class ShrineQuests
 
     public static bool Applies(string id) => Is(id, ChaosTome) || Is(id, SuckyMagnet);
     private static bool NoLeave(string id) => Is(id, ChaosTome);
+    private static bool Active(TrackedQuest q)
+    {
+        if (!Applies(q.Id) || q.Ach == null || q.WasCompleteWhenPinned) return false;
+        try { return !q.Ach.IsCompleted(); } catch { return false; }
+    }
     private static bool Is(string id, string name) => string.Equals(id, name, StringComparison.OrdinalIgnoreCase);
 
     public static int Total { get; private set; }
@@ -51,7 +56,7 @@ internal static class ShrineQuests
 
     public static void Tick(List<TrackedQuest> pinned)
     {
-        if (!pinned.Exists(q => Applies(q.Id))) return;
+        if (!pinned.Exists(Active)) { ResetStage(); return; }
 
         int total = 0, charged = 0;
         foreach (var o in Object.FindObjectsOfType(Il2CppType.Of<ChargeShrine>()))
@@ -84,7 +89,7 @@ internal static class ShrineQuests
         if (RunFail != null) return;
         RunFail = why;
         foreach (var q in Tracker.Pinned)
-            if (NoLeave(q.Id)) Hud.Toast($"{q.Title}: {why}", Hud.RedColor, 5f);
+            if (NoLeave(q.Id) && Active(q)) Hud.Toast($"{q.Title}: {why}", Hud.RedColor, 5f);
     }
 
     /// <summary>Title row: "7/15" with a bar. Status line: what's left, kept short so it fits on one line.</summary>
